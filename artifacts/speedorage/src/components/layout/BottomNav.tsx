@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, Clock, MessageSquare, Users, MoreHorizontal } from "lucide-react";
+import { Home, Clock, Star, MessageSquare, Users } from "lucide-react";
 
 export function BottomNav() {
   const [location] = useLocation();
@@ -7,9 +7,9 @@ export function BottomNav() {
   const tabs = [
     { href: "/", label: "Home", icon: Home },
     { href: "/timeline", label: "Timeline", icon: Clock },
+    { href: "/dreams", label: "Dreams", icon: Star },
     { href: "/updates", label: "Updates", icon: MessageSquare },
     { href: "/community", label: "Community", icon: Users },
-    { href: "/menu", label: "More", icon: MoreHorizontal },
   ];
 
   return (

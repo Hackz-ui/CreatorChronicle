@@ -156,7 +156,7 @@ export default function Home() {
             <CardContent className="p-8 md:p-10">
               <div className="flex flex-col md:flex-row gap-8 items-center">
                 <div className="w-24 h-24 md:w-32 md:h-32 rounded-2xl overflow-hidden border-2 border-primary/50 shrink-0">
-                  <img src="/gilbert.png" alt="Gilbert" className="w-full h-full object-cover object-top" />
+                  <img src="/speedorage-logo.jpg" alt="Speedorage" className="w-full h-full object-cover" />
                 </div>
                 <div className="flex-1 space-y-4 text-center md:text-left">
                   <div>

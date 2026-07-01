@@ -236,87 +236,149 @@ function UpdatesTab() {
   );
 }
 
+const DREAM_CATEGORIES = ["General","Streaming","YouTube","Social Media","Collaboration","Travel","Career","Personal","Legendary"];
+const CATEGORY_EMOJIS: Record<string,string> = { General:"🌟",Streaming:"🎮",YouTube:"📺","Social Media":"📱",Collaboration:"🤝",Travel:"🌍",Career:"💻",Personal:"❤️",Legendary:"🏆" };
+
 function DreamsTab() {
   const qc = useQueryClient();
-  const { data: dreams } = useListDreams({});
+  const { data: dreams = [] } = useListDreams({});
   const createDream = useCreateDream();
   const updateDream = useUpdateDream();
   const deleteDream = useDeleteDream();
   const [editing, setEditing] = useState<number | null>(null);
   const [showNew, setShowNew] = useState(false);
-  const [form, setForm] = useState({ title: "", description: "", progress: 0, status: "active", priority: 1, difficulty: "Medium" });
+  const [filterCat, setFilterCat] = useState("All");
+  const [form, setForm] = useState({ title: "", description: "", category: "General", progress: 0, status: "active", priority: 5, difficulty: "Medium", reward: "", notes: "", milestoneBadge: "" });
 
-  function resetForm() { setForm({ title: "", description: "", progress: 0, status: "active", priority: 1, difficulty: "Medium" }); setShowNew(false); setEditing(null); }
+  function resetForm() { setForm({ title: "", description: "", category: "General", progress: 0, status: "active", priority: 5, difficulty: "Medium", reward: "", notes: "", milestoneBadge: "" }); setShowNew(false); setEditing(null); }
 
   function startEdit(d: any) {
     setEditing(d.id);
-    setForm({ title: d.title, description: d.description || "", progress: d.progress || 0, status: d.status || "active", priority: d.priority || 1, difficulty: d.difficulty || "Medium" });
+    setForm({ title: d.title, description: d.description || "", category: d.category || "General", progress: d.progress || 0, status: d.status || "active", priority: d.priority || 5, difficulty: d.difficulty || "Medium", reward: d.reward || "", notes: d.notes || "", milestoneBadge: d.milestoneBadge || "" });
     setShowNew(false);
   }
 
   function save() {
+    const payload = { ...form, reward: form.reward || undefined, notes: form.notes || undefined, milestoneBadge: form.milestoneBadge || undefined };
     if (editing !== null) {
-      updateDream.mutate({ id: editing, ...form }, { onSuccess: () => { resetForm(); qc.invalidateQueries(); } });
+      updateDream.mutate({ id: editing, ...payload } as any, { onSuccess: () => { resetForm(); qc.invalidateQueries(); } });
     } else {
-      createDream.mutate(form as any, { onSuccess: () => { resetForm(); qc.invalidateQueries(); } });
+      createDream.mutate(payload as any, { onSuccess: () => { resetForm(); qc.invalidateQueries(); } });
     }
   }
 
+  function markCompleted(d: any) {
+    const today = new Date().toISOString().slice(0, 10);
+    updateDream.mutate({ id: d.id, status: "completed", progress: 100, completedDate: today } as any, { onSuccess: () => qc.invalidateQueries() });
+  }
+
+  function markIncomplete(d: any) {
+    updateDream.mutate({ id: d.id, status: "active", progress: d.progress || 0, completedDate: "" } as any, { onSuccess: () => qc.invalidateQueries() });
+  }
+
+  const filtered = filterCat === "All" ? dreams : dreams.filter((d: any) => d.category === filterCat);
+  const grouped = DREAM_CATEGORIES.reduce((acc, cat) => {
+    const items = filtered.filter((d: any) => d.category === cat);
+    if (items.length) acc[cat] = items;
+    return acc;
+  }, {} as Record<string, any[]>);
+
+  const completed = dreams.filter((d: any) => d.status === "completed").length;
+  const total = dreams.length;
+
   return (
     <div className="space-y-6">
-      <SectionHeader title="Dream Tracker" desc="Manage your dreams and goals" onAdd={() => { setShowNew(true); setEditing(null); }} />
+      <div className="flex items-start justify-between">
+        <div>
+          <h2 className="text-xl font-bold">Dreams & Goals</h2>
+          <p className="text-sm text-muted-foreground mt-1">{completed}/{total} completed · {total > 0 ? Math.round((completed/total)*100) : 0}% done</p>
+        </div>
+        <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => { setShowNew(true); setEditing(null); }}>
+          <PlusCircle className="w-4 h-4 mr-2" /> Add Goal
+        </Button>
+      </div>
 
+      {/* Category Filter */}
+      <div className="flex gap-2 flex-wrap">
+        {["All", ...DREAM_CATEGORIES].map(cat => (
+          <button key={cat} onClick={() => setFilterCat(cat)}
+            className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${filterCat === cat ? "bg-primary text-primary-foreground border-primary" : "bg-card text-muted-foreground border-border hover:border-primary/40"}`}>
+            {CATEGORY_EMOJIS[cat] || "📂"} {cat}
+          </button>
+        ))}
+      </div>
+
+      {/* Form */}
       {(showNew || editing !== null) && (
         <Card className="bg-card border-primary/50">
           <CardContent className="p-6 space-y-4">
-            <h3 className="font-bold">{editing !== null ? "Edit Dream" : "New Dream"}</h3>
+            <h3 className="font-bold">{editing !== null ? "✏️ Edit Goal" : "➕ New Goal"}</h3>
             <div className="grid gap-3">
-              <div className="space-y-1"><Label>Dream Title</Label><Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Meet Kai Cenat" /></div>
-              <div className="space-y-1"><Label>Description</Label><Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={3} /></div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1"><Label>Goal Title *</Label><Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Reach 1,000 Subscribers" /></div>
+              <div className="space-y-1"><Label>Description</Label><Textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={2} /></div>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                <div className="space-y-1"><Label>Category</Label>
+                  <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{DREAM_CATEGORIES.map(c => <SelectItem key={c} value={c}>{CATEGORY_EMOJIS[c]} {c}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1"><Label>Priority (Low=1)</Label>
+                  <Select value={String(form.difficulty)} onValueChange={v => setForm(f => ({ ...f, difficulty: v }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{["Low","Medium","High","Legendary"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
                 <div className="space-y-1"><Label>Progress %</Label><Input type="number" min={0} max={100} value={form.progress} onChange={e => setForm(f => ({ ...f, progress: +e.target.value }))} /></div>
-                <div className="space-y-1"><Label>Status</Label>
-                  <Select value={form.status} onValueChange={v => setForm(f => ({ ...f, status: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{["active", "upcoming", "completed", "paused"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1"><Label>Difficulty</Label>
-                  <Select value={form.difficulty} onValueChange={v => setForm(f => ({ ...f, difficulty: v }))}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{["Easy", "Medium", "Hard", "Very Hard", "Legendary"].map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1"><Label>Reward</Label><Input value={form.reward} onChange={e => setForm(f => ({ ...f, reward: e.target.value }))} placeholder="What you get when done" /></div>
+                <div className="space-y-1"><Label>Milestone Badge</Label><Input value={form.milestoneBadge} onChange={e => setForm(f => ({ ...f, milestoneBadge: e.target.value }))} placeholder="e.g. Silver Play Button 🥈" /></div>
+              </div>
+              <div className="space-y-1"><Label>Notes</Label><Textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} placeholder="Private notes about this goal..." /></div>
             </div>
-            <div className="flex gap-2"><Button size="sm" className="bg-primary text-primary-foreground" onClick={save}>Save</Button><Button size="sm" variant="outline" onClick={resetForm}>Cancel</Button></div>
+            <div className="flex gap-2"><Button size="sm" className="bg-primary text-primary-foreground" onClick={save}>Save Goal</Button><Button size="sm" variant="outline" onClick={resetForm}>Cancel</Button></div>
           </CardContent>
         </Card>
       )}
 
-      <div className="space-y-3">
-        {dreams?.map(d => (
-          <Card key={d.id} className="bg-card hover:border-primary/30 transition-colors">
-            <CardContent className="p-4 flex items-center justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <p className="font-medium">{d.title}</p>
-                  <Badge variant="outline" className="text-xs capitalize">{d.status}</Badge>
-                  {d.difficulty && <Badge className="text-xs bg-card border-border">{d.difficulty}</Badge>}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Progress value={d.progress || 0} className="h-1.5 w-32" />
-                  <span className="text-xs text-muted-foreground">{d.progress || 0}%</span>
-                </div>
-              </div>
-              <div className="flex gap-1 shrink-0">
-                <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => startEdit(d)}><Pencil className="w-3 h-3" /></Button>
-                <DeleteBtn onDelete={() => deleteDream.mutate({ id: d.id }, { onSuccess: () => qc.invalidateQueries() })} />
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {/* Goals by Category */}
+      {Object.entries(grouped).map(([cat, items]) => (
+        <div key={cat}>
+          <h3 className="text-sm font-semibold text-muted-foreground mb-3 flex items-center gap-2">
+            <span>{CATEGORY_EMOJIS[cat]}</span> {cat}
+            <span className="text-xs px-1.5 py-0.5 bg-muted rounded-full">{(items as any[]).filter((d:any)=>d.status==="completed").length}/{(items as any[]).length}</span>
+          </h3>
+          <div className="space-y-2 mb-6">
+            {(items as any[]).map((d: any) => (
+              <Card key={d.id} className={`bg-card hover:border-primary/30 transition-colors ${d.status === "completed" ? "border-green-500/30 bg-green-500/5" : ""}`}>
+                <CardContent className="p-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    {d.status === "completed"
+                      ? <Check className="w-4 h-4 text-green-400 shrink-0" />
+                      : <div className="w-4 h-4 rounded-full border border-muted-foreground/30 shrink-0" />}
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm font-medium truncate ${d.status === "completed" ? "line-through text-muted-foreground" : ""}`}>{d.title}</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        {d.difficulty && <span className="text-[10px] text-muted-foreground">{d.difficulty}</span>}
+                        {d.status === "completed" && d.completedDate && <span className="text-[10px] text-green-400">✅ {new Date(d.completedDate).toLocaleDateString()}</span>}
+                        {d.status !== "completed" && <span className="text-[10px] text-muted-foreground">{d.progress}%</span>}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-1 shrink-0 flex-wrap justify-end">
+                    {d.status !== "completed"
+                      ? <Button size="sm" variant="ghost" className="h-7 text-[10px] text-green-400 hover:text-green-300 hover:bg-green-500/10 px-2" onClick={() => markCompleted(d)}>✅ Complete</Button>
+                      : <Button size="sm" variant="ghost" className="h-7 text-[10px] text-muted-foreground px-2" onClick={() => markIncomplete(d)}>↩ Undo</Button>}
+                    <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => startEdit(d)}><Pencil className="w-3 h-3" /></Button>
+                    <DeleteBtn onDelete={() => deleteDream.mutate({ id: d.id }, { onSuccess: () => qc.invalidateQueries() })} />
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
