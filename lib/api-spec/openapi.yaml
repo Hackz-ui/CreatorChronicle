@@ -1,22 +1,32 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Speedorage Creator Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: updates
+  - name: timeline
+  - name: story
+  - name: dreams
+  - name: achievements
+  - name: gallery
+  - name: videos
+  - name: community
+  - name: stats
+  - name: blog
+  - name: world
+  - name: stream
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +34,1020 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── Updates Feed ────────────────────────────────────────────────────────────
+  /updates:
+    get:
+      operationId: listUpdates
+      tags: [updates]
+      summary: List all updates
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: pinned
+          in: query
+          schema:
+            type: boolean
+        - name: featured
+          in: query
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of updates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Update"
+    post:
+      operationId: createUpdate
+      tags: [updates]
+      summary: Create a new update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Update"
+
+  /updates/featured:
+    get:
+      operationId: getFeaturedUpdates
+      tags: [updates]
+      summary: Get featured/pinned updates
+      responses:
+        "200":
+          description: Featured updates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Update"
+
+  /updates/{id}:
+    get:
+      operationId: getUpdate
+      tags: [updates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Update"
+    patch:
+      operationId: updateUpdate
+      tags: [updates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Update"
+    delete:
+      operationId: deleteUpdate
+      tags: [updates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /updates/{id}/like:
+    post:
+      operationId: likeUpdate
+      tags: [updates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Liked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LikeResult"
+
+  /updates/{id}/comments:
+    get:
+      operationId: listUpdateComments
+      tags: [updates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Comment"
+    post:
+      operationId: createUpdateComment
+      tags: [updates]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+
+  # ── Timeline ────────────────────────────────────────────────────────────────
+  /timeline:
+    get:
+      operationId: listTimelineEvents
+      tags: [timeline]
+      summary: List all timeline events
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: year
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Timeline events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TimelineEvent"
+    post:
+      operationId: createTimelineEvent
+      tags: [timeline]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimelineEventInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelineEvent"
+
+  /timeline/{id}:
+    get:
+      operationId: getTimelineEvent
+      tags: [timeline]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelineEvent"
+    patch:
+      operationId: updateTimelineEvent
+      tags: [timeline]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimelineEventPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelineEvent"
+    delete:
+      operationId: deleteTimelineEvent
+      tags: [timeline]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── Story Chapters ──────────────────────────────────────────────────────────
+  /story:
+    get:
+      operationId: listStoryChapters
+      tags: [story]
+      summary: List all story chapters
+      responses:
+        "200":
+          description: Chapters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoryChapter"
+    post:
+      operationId: createStoryChapter
+      tags: [story]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StoryChapterInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoryChapter"
+
+  /story/{id}:
+    get:
+      operationId: getStoryChapter
+      tags: [story]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Chapter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoryChapter"
+    patch:
+      operationId: updateStoryChapter
+      tags: [story]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StoryChapterPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoryChapter"
+    delete:
+      operationId: deleteStoryChapter
+      tags: [story]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── Dreams / Goals ──────────────────────────────────────────────────────────
+  /dreams:
+    get:
+      operationId: listDreams
+      tags: [dreams]
+      summary: List all dreams and goals
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dreams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Dream"
+    post:
+      operationId: createDream
+      tags: [dreams]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DreamInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dream"
+
+  /dreams/{id}:
+    get:
+      operationId: getDream
+      tags: [dreams]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Dream
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dream"
+    patch:
+      operationId: updateDream
+      tags: [dreams]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DreamPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dream"
+    delete:
+      operationId: deleteDream
+      tags: [dreams]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── Achievements ─────────────────────────────────────────────────────────────
+  /achievements:
+    get:
+      operationId: listAchievements
+      tags: [achievements]
+      summary: List all achievements
+      parameters:
+        - name: platform
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Achievements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Achievement"
+    post:
+      operationId: createAchievement
+      tags: [achievements]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AchievementInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Achievement"
+
+  /achievements/{id}:
+    get:
+      operationId: getAchievement
+      tags: [achievements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Achievement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Achievement"
+    patch:
+      operationId: updateAchievement
+      tags: [achievements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AchievementPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Achievement"
+    delete:
+      operationId: deleteAchievement
+      tags: [achievements]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── Gallery ──────────────────────────────────────────────────────────────────
+  /gallery:
+    get:
+      operationId: listGalleryItems
+      tags: [gallery]
+      summary: List gallery items
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Gallery items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GalleryItem"
+    post:
+      operationId: createGalleryItem
+      tags: [gallery]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GalleryItemInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GalleryItem"
+
+  /gallery/{id}:
+    delete:
+      operationId: deleteGalleryItem
+      tags: [gallery]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── Videos ───────────────────────────────────────────────────────────────────
+  /videos:
+    get:
+      operationId: listVideos
+      tags: [videos]
+      summary: List all videos
+      parameters:
+        - name: platform
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Videos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Video"
+    post:
+      operationId: createVideo
+      tags: [videos]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Video"
+
+  /videos/{id}:
+    patch:
+      operationId: updateVideo
+      tags: [videos]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Video"
+    delete:
+      operationId: deleteVideo
+      tags: [videos]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── Community ────────────────────────────────────────────────────────────────
+  /community/messages:
+    get:
+      operationId: listCommunityMessages
+      tags: [community]
+      summary: List community messages
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CommunityMessage"
+    post:
+      operationId: createCommunityMessage
+      tags: [community]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommunityMessageInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityMessage"
+
+  /community/messages/{id}:
+    delete:
+      operationId: deleteCommunityMessage
+      tags: [community]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /community/polls:
+    get:
+      operationId: listPolls
+      tags: [community]
+      summary: List polls
+      responses:
+        "200":
+          description: Polls
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Poll"
+    post:
+      operationId: createPoll
+      tags: [community]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PollInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Poll"
+
+  /community/polls/{id}/vote:
+    post:
+      operationId: votePoll
+      tags: [community]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PollVoteInput"
+      responses:
+        "200":
+          description: Vote recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Poll"
+
+  # ── Stats ─────────────────────────────────────────────────────────────────────
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Get creator statistics
+      responses:
+        "200":
+          description: Creator stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorStats"
+    put:
+      operationId: updateStats
+      tags: [stats]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatorStatsInput"
+      responses:
+        "200":
+          description: Updated stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorStats"
+
+  /stats/visitor:
+    post:
+      operationId: recordVisit
+      tags: [stats]
+      summary: Record a visitor
+      responses:
+        "200":
+          description: Visitor count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VisitorCount"
+
+  # ── Blog ─────────────────────────────────────────────────────────────────────
+  /blog:
+    get:
+      operationId: listBlogPosts
+      tags: [blog]
+      summary: List blog posts
+      parameters:
+        - name: tag
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Blog posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BlogPost"
+    post:
+      operationId: createBlogPost
+      tags: [blog]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlogPostInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlogPost"
+
+  /blog/{id}:
+    get:
+      operationId: getBlogPost
+      tags: [blog]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Blog post
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlogPost"
+    patch:
+      operationId: updateBlogPost
+      tags: [blog]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlogPostPatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlogPost"
+    delete:
+      operationId: deleteBlogPost
+      tags: [blog]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── World Map ─────────────────────────────────────────────────────────────────
+  /world/pins:
+    get:
+      operationId: listWorldPins
+      tags: [world]
+      summary: List fan world pins
+      responses:
+        "200":
+          description: World pins
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorldPin"
+    post:
+      operationId: createWorldPin
+      tags: [world]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorldPinInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorldPin"
+
+  /world/stats:
+    get:
+      operationId: getWorldStats
+      tags: [world]
+      summary: Get world fan stats (countries, top cities)
+      responses:
+        "200":
+          description: World stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorldStats"
+
+  # ── Stream ────────────────────────────────────────────────────────────────────
+  /stream/status:
+    get:
+      operationId: getStreamStatus
+      tags: [stream]
+      summary: Get current stream status
+      responses:
+        "200":
+          description: Stream status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreamStatus"
+    put:
+      operationId: updateStreamStatus
+      tags: [stream]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StreamStatusInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreamStatus"
+
+  /stream/schedule:
+    get:
+      operationId: listStreamSchedule
+      tags: [stream]
+      summary: Get stream schedule
+      responses:
+        "200":
+          description: Stream schedule
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StreamScheduleEntry"
+    post:
+      operationId: createStreamScheduleEntry
+      tags: [stream]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StreamScheduleEntryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreamScheduleEntry"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +1055,863 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # ── Updates ─────────────────────────────────────────────────────────────
+    Update:
+      type: object
+      required: [id, title, description, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        videos:
+          type: array
+          items:
+            type: string
+        category:
+          type: ["string", "null"]
+        likes:
+          type: integer
+        pinned:
+          type: boolean
+        featured:
+          type: boolean
+        createdAt:
+          type: string
+
+    UpdateInput:
+      type: object
+      required: [title, description]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        videos:
+          type: array
+          items:
+            type: string
+        category:
+          type: string
+        pinned:
+          type: boolean
+        featured:
+          type: boolean
+
+    UpdatePatch:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        videos:
+          type: array
+          items:
+            type: string
+        category:
+          type: string
+        pinned:
+          type: boolean
+        featured:
+          type: boolean
+
+    LikeResult:
+      type: object
+      required: [likes]
+      properties:
+        likes:
+          type: integer
+
+    Comment:
+      type: object
+      required: [id, author, text, createdAt]
+      properties:
+        id:
+          type: integer
+        author:
+          type: string
+        text:
+          type: string
+        createdAt:
+          type: string
+
+    CommentInput:
+      type: object
+      required: [author, text]
+      properties:
+        author:
+          type: string
+        text:
+          type: string
+
+    # ── Timeline ─────────────────────────────────────────────────────────────
+    TimelineEvent:
+      type: object
+      required: [id, date, title, description, category, createdAt]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        photos:
+          type: array
+          items:
+            type: string
+        videos:
+          type: array
+          items:
+            type: string
+        location:
+          type: ["string", "null"]
+        category:
+          type: string
+        createdAt:
+          type: string
+
+    TimelineEventInput:
+      type: object
+      required: [date, title, description, category]
+      properties:
+        date:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        photos:
+          type: array
+          items:
+            type: string
+        videos:
+          type: array
+          items:
+            type: string
+        location:
+          type: string
+        category:
+          type: string
+
+    TimelineEventPatch:
+      type: object
+      properties:
+        date:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        photos:
+          type: array
+          items:
+            type: string
+        videos:
+          type: array
+          items:
+            type: string
+        location:
+          type: string
+        category:
+          type: string
+
+    # ── Story ─────────────────────────────────────────────────────────────────
+    StoryChapter:
+      type: object
+      required: [id, title, slug, order, content, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        order:
+          type: integer
+        content:
+          type: string
+        summary:
+          type: ["string", "null"]
+        images:
+          type: array
+          items:
+            type: string
+        videos:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+
+    StoryChapterInput:
+      type: object
+      required: [title, slug, order, content]
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+        order:
+          type: integer
+        content:
+          type: string
+        summary:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        videos:
+          type: array
+          items:
+            type: string
+
+    StoryChapterPatch:
+      type: object
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+        order:
+          type: integer
+        content:
+          type: string
+        summary:
+          type: string
+        images:
+          type: array
+          items:
+            type: string
+        videos:
+          type: array
+          items:
+            type: string
+
+    # ── Dreams ────────────────────────────────────────────────────────────────
+    Dream:
+      type: object
+      required: [id, title, description, progress, status, priority, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        progress:
+          type: integer
+        status:
+          type: string
+        priority:
+          type: integer
+        difficulty:
+          type: ["string", "null"]
+        deadline:
+          type: ["string", "null"]
+        completedDate:
+          type: ["string", "null"]
+        reward:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        photos:
+          type: array
+          items:
+            type: string
+        story:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    DreamInput:
+      type: object
+      required: [title, description]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        progress:
+          type: integer
+        status:
+          type: string
+        priority:
+          type: integer
+        difficulty:
+          type: string
+        deadline:
+          type: string
+        reward:
+          type: string
+        notes:
+          type: string
+        photos:
+          type: array
+          items:
+            type: string
+        story:
+          type: string
+
+    DreamPatch:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        progress:
+          type: integer
+        status:
+          type: string
+        priority:
+          type: integer
+        difficulty:
+          type: string
+        deadline:
+          type: string
+        completedDate:
+          type: string
+        reward:
+          type: string
+        notes:
+          type: string
+        photos:
+          type: array
+          items:
+            type: string
+        story:
+          type: string
+
+    # ── Achievements ──────────────────────────────────────────────────────────
+    Achievement:
+      type: object
+      required: [id, title, description, platform, achievedDate, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        platform:
+          type: string
+        image:
+          type: ["string", "null"]
+        achievedDate:
+          type: string
+        story:
+          type: ["string", "null"]
+        milestoneValue:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    AchievementInput:
+      type: object
+      required: [title, description, platform, achievedDate]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        platform:
+          type: string
+        image:
+          type: string
+        achievedDate:
+          type: string
+        story:
+          type: string
+        milestoneValue:
+          type: integer
+
+    AchievementPatch:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        platform:
+          type: string
+        image:
+          type: string
+        achievedDate:
+          type: string
+        story:
+          type: string
+        milestoneValue:
+          type: integer
+
+    # ── Gallery ───────────────────────────────────────────────────────────────
+    GalleryItem:
+      type: object
+      required: [id, url, type, category, createdAt]
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+        type:
+          type: string
+        category:
+          type: string
+        caption:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    GalleryItemInput:
+      type: object
+      required: [url, type, category]
+      properties:
+        url:
+          type: string
+        type:
+          type: string
+        category:
+          type: string
+        caption:
+          type: string
+
+    # ── Videos ────────────────────────────────────────────────────────────────
+    Video:
+      type: object
+      required: [id, title, url, platform, category, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        url:
+          type: string
+        thumbnail:
+          type: ["string", "null"]
+        platform:
+          type: string
+        category:
+          type: string
+        views:
+          type: ["integer", "null"]
+        duration:
+          type: ["string", "null"]
+        publishedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    VideoInput:
+      type: object
+      required: [title, url, platform, category]
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+        thumbnail:
+          type: string
+        platform:
+          type: string
+        category:
+          type: string
+        views:
+          type: integer
+        duration:
+          type: string
+        publishedAt:
+          type: string
+
+    VideoPatch:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+        thumbnail:
+          type: string
+        platform:
+          type: string
+        category:
+          type: string
+        views:
+          type: integer
+        duration:
+          type: string
+        publishedAt:
+          type: string
+
+    # ── Community ─────────────────────────────────────────────────────────────
+    CommunityMessage:
+      type: object
+      required: [id, name, text, type, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        text:
+          type: string
+        type:
+          type: string
+        country:
+          type: ["string", "null"]
+        approved:
+          type: boolean
+        createdAt:
+          type: string
+
+    CommunityMessageInput:
+      type: object
+      required: [name, text, type]
+      properties:
+        name:
+          type: string
+        text:
+          type: string
+        type:
+          type: string
+        country:
+          type: string
+
+    Poll:
+      type: object
+      required: [id, question, options, createdAt]
+      properties:
+        id:
+          type: integer
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/PollOption"
+        active:
+          type: boolean
+        createdAt:
+          type: string
+
+    PollOption:
+      type: object
+      required: [id, text, votes]
+      properties:
+        id:
+          type: integer
+        text:
+          type: string
+        votes:
+          type: integer
+
+    PollInput:
+      type: object
+      required: [question, options]
+      properties:
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        active:
+          type: boolean
+
+    PollVoteInput:
+      type: object
+      required: [optionId]
+      properties:
+        optionId:
+          type: integer
+
+    # ── Stats ─────────────────────────────────────────────────────────────────
+    CreatorStats:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+        youtubeSubscribers:
+          type: ["integer", "null"]
+        youtubeViews:
+          type: ["integer", "null"]
+        tiktokFollowers:
+          type: ["integer", "null"]
+        instagramFollowers:
+          type: ["integer", "null"]
+        twitchFollowers:
+          type: ["integer", "null"]
+        kickFollowers:
+          type: ["integer", "null"]
+        totalVideos:
+          type: ["integer", "null"]
+        totalStreams:
+          type: ["integer", "null"]
+        totalLikes:
+          type: ["integer", "null"]
+        countriesReached:
+          type: ["integer", "null"]
+        watchTimeHours:
+          type: ["integer", "null"]
+        currentGoalTitle:
+          type: ["string", "null"]
+        currentGoalTarget:
+          type: ["integer", "null"]
+        currentGoalCurrent:
+          type: ["integer", "null"]
+        currentGoalMessage:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+
+    CreatorStatsInput:
+      type: object
+      properties:
+        youtubeSubscribers:
+          type: integer
+        youtubeViews:
+          type: integer
+        tiktokFollowers:
+          type: integer
+        instagramFollowers:
+          type: integer
+        twitchFollowers:
+          type: integer
+        kickFollowers:
+          type: integer
+        totalVideos:
+          type: integer
+        totalStreams:
+          type: integer
+        totalLikes:
+          type: integer
+        countriesReached:
+          type: integer
+        watchTimeHours:
+          type: integer
+        currentGoalTitle:
+          type: string
+        currentGoalTarget:
+          type: integer
+        currentGoalCurrent:
+          type: integer
+        currentGoalMessage:
+          type: string
+
+    VisitorCount:
+      type: object
+      required: [total]
+      properties:
+        total:
+          type: integer
+
+    # ── Blog ──────────────────────────────────────────────────────────────────
+    BlogPost:
+      type: object
+      required: [id, title, content, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        excerpt:
+          type: ["string", "null"]
+        coverImage:
+          type: ["string", "null"]
+        tags:
+          type: array
+          items:
+            type: string
+        published:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    BlogPostInput:
+      type: object
+      required: [title, content]
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        excerpt:
+          type: string
+        coverImage:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        published:
+          type: boolean
+
+    BlogPostPatch:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        excerpt:
+          type: string
+        coverImage:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        published:
+          type: boolean
+
+    # ── World Map ─────────────────────────────────────────────────────────────
+    WorldPin:
+      type: object
+      required: [id, country, createdAt]
+      properties:
+        id:
+          type: integer
+        country:
+          type: string
+        city:
+          type: ["string", "null"]
+        name:
+          type: ["string", "null"]
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+
+    WorldPinInput:
+      type: object
+      required: [country]
+      properties:
+        country:
+          type: string
+        city:
+          type: string
+        name:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+
+    WorldStats:
+      type: object
+      required: [totalFans, totalCountries, topCountries]
+      properties:
+        totalFans:
+          type: integer
+        totalCountries:
+          type: integer
+        topCountries:
+          type: array
+          items:
+            $ref: "#/components/schemas/CountryStat"
+
+    CountryStat:
+      type: object
+      required: [country, count]
+      properties:
+        country:
+          type: string
+        count:
+          type: integer
+
+    # ── Stream ────────────────────────────────────────────────────────────────
+    StreamStatus:
+      type: object
+      required: [id, isLive]
+      properties:
+        id:
+          type: integer
+        isLive:
+          type: boolean
+        platform:
+          type: ["string", "null"]
+        title:
+          type: ["string", "null"]
+        game:
+          type: ["string", "null"]
+        viewerCount:
+          type: ["integer", "null"]
+        streamUrl:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+
+    StreamStatusInput:
+      type: object
+      required: [isLive]
+      properties:
+        isLive:
+          type: boolean
+        platform:
+          type: string
+        title:
+          type: string
+        game:
+          type: string
+        viewerCount:
+          type: integer
+        streamUrl:
+          type: string
+
+    StreamScheduleEntry:
+      type: object
+      required: [id, title, scheduledAt, platform, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        scheduledAt:
+          type: string
+        platform:
+          type: string
+        game:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    StreamScheduleEntryInput:
+      type: object
+      required: [title, scheduledAt, platform]
+      properties:
+        title:
+          type: string
+        scheduledAt:
+          type: string
+        platform:
+          type: string
+        game:
+          type: string
+        description:
+          type: string
