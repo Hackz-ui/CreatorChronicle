@@ -44,7 +44,7 @@ export default function Home() {
             <div className="w-32 h-32 md:w-48 md:h-48 rounded-full border-4 border-primary p-1">
               <div className="w-full h-full rounded-full bg-card overflow-hidden">
                 <img 
-                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=400" 
+                  src="/gilbert.png" 
                   alt="Gilbert" 
                   className="w-full h-full object-cover"
                 />
