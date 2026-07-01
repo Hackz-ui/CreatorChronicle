@@ -12,6 +12,8 @@ import statsRouter from "./stats";
 import blogRouter from "./blog";
 import worldRouter from "./world";
 import streamRouter from "./stream";
+import socialLinksRouter from "./social-links";
+import siteSettingsRouter from "./site-settings";
 
 const router: IRouter = Router();
 
@@ -28,5 +30,7 @@ router.use(statsRouter);
 router.use(blogRouter);
 router.use(worldRouter);
 router.use(streamRouter);
+router.use(socialLinksRouter);
+router.use(siteSettingsRouter);
 
 export default router;

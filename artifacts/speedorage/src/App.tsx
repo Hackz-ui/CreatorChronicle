@@ -49,12 +49,14 @@ function AdminRoute() {
   const { isLoaded, isSignedIn } = useAuth();
   const [, setLocation] = useLocation();
 
-  if (!isLoaded) return <Layout><div className="flex items-center justify-center p-8">Loading...</div></Layout>;
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      setLocation("/admin/sign-in");
+    }
+  }, [isLoaded, isSignedIn]);
 
-  if (!isSignedIn) {
-    setLocation("/admin/sign-in");
-    return null;
-  }
+  if (!isLoaded) return <Layout><div className="flex items-center justify-center p-8 text-muted-foreground">Loading...</div></Layout>;
+  if (!isSignedIn) return null;
 
   return <AdminDashboard />;
 }

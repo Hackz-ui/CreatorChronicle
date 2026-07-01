@@ -10,3 +10,5 @@ export * from "./stats";
 export * from "./blog";
 export * from "./world";
 export * from "./stream";
+export * from "./social-links";
+export * from "./site-settings";
