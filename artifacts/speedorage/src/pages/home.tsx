@@ -249,7 +249,11 @@ export default function Home() {
           <motion.div {...fadeUp} transition={{ duration: 0.5 }} className="space-y-6">
             <h2 className="text-2xl font-bold">Active Dreams</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {dreams.slice(0, 6).map((dream, i) => (
+              {[...dreams].sort((a, b) => {
+                if ((a as any).category === "Collaboration" && (b as any).category !== "Collaboration") return -1;
+                if ((a as any).category !== "Collaboration" && (b as any).category === "Collaboration") return 1;
+                return 0;
+              }).slice(0, 6).map((dream, i) => (
                 <motion.div key={dream.id} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }} viewport={{ once: true }}>
                   <Card className="bg-card h-full hover:border-primary/40 transition-colors">
                     <CardContent className="p-5 space-y-3">
