@@ -1,9 +1,8 @@
-import { useEffect } from "react";
-import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { useEffect, useState } from "react";
+import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ClerkProvider, SignIn, useAuth } from "@clerk/react";
 
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
@@ -25,41 +24,91 @@ import AdminDashboard from "@/pages/admin/index";
 import { Layout } from "@/components/layout/Layout";
 
 const queryClient = new QueryClient();
-
-const clerkPubKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY || "";
-const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-function stripBase(path: string): string {
-  return basePath && path.startsWith(basePath)
-    ? path.slice(basePath.length) || "/"
-    : path;
-}
+const SESSION_KEY = "speedorage_admin_authed";
 
-function SignInPage() {
+function AdminPasswordGate({ onAuth }: { onAuth: () => void }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        sessionStorage.setItem(SESSION_KEY, "1");
+        onAuth();
+      } else {
+        setError("Incorrect password. Try again.");
+      }
+    } catch {
+      setError("Connection error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <Layout>
       <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4">
-        <SignIn routing="path" path={`${basePath}/admin/sign-in`} />
+        <div className="w-full max-w-sm space-y-6">
+          <div className="text-center space-y-2">
+            <div className="text-4xl mb-2">⚡</div>
+            <h1 className="text-2xl font-bold text-foreground">Admin Access</h1>
+            <p className="text-sm text-muted-foreground">Enter the password to manage your site</p>
+          </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">Password</label>
+              <input
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="Enter password"
+                autoFocus
+                className="w-full px-4 py-3 rounded-lg bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors"
+              />
+            </div>
+            {error && (
+              <p className="text-sm text-red-400 text-center">{error}</p>
+            )}
+            <button
+              type="submit"
+              disabled={loading || !password}
+              className="w-full py-3 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {loading ? "Checking..." : "Enter Dashboard"}
+            </button>
+          </form>
+        </div>
       </div>
     </Layout>
   );
 }
 
 function AdminRoute() {
-  const { isLoaded, isSignedIn } = useAuth();
-  const [, setLocation] = useLocation();
+  const [authed, setAuthed] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (isLoaded && !isSignedIn) {
-      setLocation("/admin/sign-in");
-    }
-  }, [isLoaded, isSignedIn]);
+    setAuthed(sessionStorage.getItem(SESSION_KEY) === "1");
+  }, []);
 
-  if (!isLoaded) return <Layout><div className="flex items-center justify-center p-8 text-muted-foreground">Loading...</div></Layout>;
-  if (!isSignedIn) return null;
+  if (authed === null) return null;
 
-  return <AdminDashboard />;
+  if (!authed) {
+    return <AdminPasswordGate onAuth={() => setAuthed(true)} />;
+  }
+
+  return <AdminDashboard onLogout={() => { sessionStorage.removeItem(SESSION_KEY); setAuthed(false); }} />;
 }
 
 function Router() {
@@ -74,44 +123,29 @@ function Router() {
       <Route path="/gallery" component={Gallery} />
       <Route path="/updates" component={Updates} />
       <Route path="/blog" component={Blog} />
+      <Route path="/blog/:slug" component={BlogPost} />
       <Route path="/community" component={Community} />
       <Route path="/stream" component={Stream} />
       <Route path="/stats" component={Stats} />
       <Route path="/contact" component={Contact} />
-      
       <Route path="/admin" component={AdminRoute} />
-      <Route path="/admin/sign-in/*?" component={SignInPage} />
-
       <Route component={NotFound} />
     </Switch>
   );
 }
 
 function App() {
-  const [, setLocation] = useLocation();
-
   return (
-    <ClerkProvider
-      publishableKey={clerkPubKey}
-      proxyUrl={clerkProxyUrl}
-      appearance={{
-        variables: { colorPrimary: "hsl(45 65% 52%)", colorBackground: "#111111", colorText: "#ffffff" }
-      }}
-      signInUrl={`${basePath}/admin/sign-in`}
-      routerPush={(to) => setLocation(stripBase(to))}
-      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
-    >
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <WouterRouter base={basePath}>
-            <div className="dark">
-              <Router />
-            </div>
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
-    </ClerkProvider>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <WouterRouter base={basePath}>
+          <div className="dark">
+            <Router />
+          </div>
+        </WouterRouter>
+        <Toaster />
+      </TooltipProvider>
+    </QueryClientProvider>
   );
 }
 

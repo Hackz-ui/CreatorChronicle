@@ -14,9 +14,11 @@ import worldRouter from "./world";
 import streamRouter from "./stream";
 import socialLinksRouter from "./social-links";
 import siteSettingsRouter from "./site-settings";
+import adminAuthRouter from "./admin-auth";
 
 const router: IRouter = Router();
 
+router.use(adminAuthRouter);
 router.use(healthRouter);
 router.use(updatesRouter);
 router.use(timelineRouter);

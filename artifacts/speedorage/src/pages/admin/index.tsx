@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Layout } from "@/components/layout/Layout";
-import { UserButton, useUser } from "@clerk/react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -939,8 +938,7 @@ function StatsTab() {
 
 // ── Main Admin Dashboard ─────────────────────────────────────────────────────
 
-export default function AdminDashboard() {
-  const { user } = useUser();
+export default function AdminDashboard({ onLogout }: { onLogout?: () => void }) {
   const [activeTab, setActiveTab] = useState<Tab>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { data: messages } = useListCommunityMessages();
@@ -974,8 +972,10 @@ export default function AdminDashboard() {
             <h1 className="font-bold hidden sm:block">Command Center</h1>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-xs text-muted-foreground hidden sm:block">{user?.primaryEmailAddress?.emailAddress}</span>
-            <UserButton afterSignOutUrl="/" />
+            <span className="text-xs text-muted-foreground hidden sm:block">Speedorage Admin</span>
+            <Button size="sm" variant="outline" className="text-xs h-8" onClick={onLogout}>
+              Lock
+            </Button>
           </div>
         </div>
       </div>
