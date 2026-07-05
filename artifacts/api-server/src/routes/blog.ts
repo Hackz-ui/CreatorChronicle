@@ -1,17 +1,16 @@
 import { Router, type IRouter } from "express";
 import { eq, desc } from "drizzle-orm";
 import { db, blogPostsTable } from "@workspace/db";
-import { CreateBlogPostBody, UpdateBlogPostBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
 router.get("/blog", async (req, res) => {
   try {
-    const { tag } = req.query as Record<string, string>;
-    const rows = await db.select().from(blogPostsTable).where(eq(blogPostsTable.published, true)).orderBy(desc(blogPostsTable.createdAt));
-    let filtered = rows;
-    if (tag) filtered = filtered.filter((r) => (r.tags as string[]).includes(tag));
-    res.json(filtered.map(serialize));
+    const { tag, all } = req.query as Record<string, string>;
+    let rows = await db.select().from(blogPostsTable).orderBy(desc(blogPostsTable.createdAt));
+    if (all !== "true") rows = rows.filter((r) => r.published);
+    if (tag) rows = rows.filter((r) => (r.tags as string[]).includes(tag));
+    res.json(rows.map(serialize));
   } catch (e) {
     req.log.error(e);
     res.status(500).json({ error: "Internal server error" });
@@ -20,14 +19,14 @@ router.get("/blog", async (req, res) => {
 
 router.post("/blog", async (req, res) => {
   try {
-    const body = CreateBlogPostBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     const [row] = await db.insert(blogPostsTable).values({
       title: body.title,
-      content: body.content,
+      content: body.content ?? "",
       excerpt: body.excerpt ?? null,
       coverImage: body.coverImage ?? null,
-      tags: (body.tags as string[] | undefined) ?? [],
-      published: body.published ?? true,
+      tags: body.tags ?? [],
+      published: body.published ?? false,
     }).returning();
     res.status(201).json(serialize(row));
   } catch (e) {
@@ -51,13 +50,13 @@ router.get("/blog/:id", async (req, res) => {
 router.patch("/blog/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const body = UpdateBlogPostBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     const [row] = await db.update(blogPostsTable).set({
       ...(body.title !== undefined && { title: body.title }),
       ...(body.content !== undefined && { content: body.content }),
       ...(body.excerpt !== undefined && { excerpt: body.excerpt }),
       ...(body.coverImage !== undefined && { coverImage: body.coverImage }),
-      ...(body.tags !== undefined && { tags: body.tags as string[] }),
+      ...(body.tags !== undefined && { tags: body.tags }),
       ...(body.published !== undefined && { published: body.published }),
       updatedAt: new Date(),
     }).where(eq(blogPostsTable.id, id)).returning();

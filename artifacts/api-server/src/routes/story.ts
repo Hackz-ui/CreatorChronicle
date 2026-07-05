@@ -1,7 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, asc } from "drizzle-orm";
 import { db, storyChaptersTable } from "@workspace/db";
-import { CreateStoryChapterBody, UpdateStoryChapterBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
@@ -17,15 +16,15 @@ router.get("/story", async (req, res) => {
 
 router.post("/story", async (req, res) => {
   try {
-    const body = CreateStoryChapterBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     const [row] = await db.insert(storyChaptersTable).values({
       title: body.title,
-      slug: body.slug,
-      order: body.order,
-      content: body.content,
+      slug: body.slug ?? body.title?.toLowerCase().replace(/\s+/g, "-"),
+      order: body.order ?? 1,
+      content: body.content ?? "",
       summary: body.summary ?? null,
-      images: (body.images as string[] | undefined) ?? [],
-      videos: (body.videos as string[] | undefined) ?? [],
+      images: body.images ?? [],
+      videos: body.videos ?? [],
     }).returning();
     res.status(201).json(serialize(row));
   } catch (e) {
@@ -49,15 +48,15 @@ router.get("/story/:id", async (req, res) => {
 router.patch("/story/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const body = UpdateStoryChapterBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     const [row] = await db.update(storyChaptersTable).set({
       ...(body.title !== undefined && { title: body.title }),
       ...(body.slug !== undefined && { slug: body.slug }),
       ...(body.order !== undefined && { order: body.order }),
       ...(body.content !== undefined && { content: body.content }),
       ...(body.summary !== undefined && { summary: body.summary }),
-      ...(body.images !== undefined && { images: body.images as string[] }),
-      ...(body.videos !== undefined && { videos: body.videos as string[] }),
+      ...(body.images !== undefined && { images: body.images }),
+      ...(body.videos !== undefined && { videos: body.videos }),
     }).where(eq(storyChaptersTable.id, id)).returning();
     if (!row) return void res.status(404).json({ error: "Not found" });
     res.json(serialize(row));

@@ -1,7 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, desc } from "drizzle-orm";
 import { db, videosTable } from "@workspace/db";
-import { CreateVideoBody, UpdateVideoBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
@@ -25,13 +24,13 @@ router.get("/videos", async (req, res) => {
 
 router.post("/videos", async (req, res) => {
   try {
-    const body = CreateVideoBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     const [row] = await db.insert(videosTable).values({
       title: body.title,
       url: body.url,
       thumbnail: body.thumbnail ?? null,
-      platform: body.platform,
-      category: body.category,
+      platform: body.platform ?? "youtube",
+      category: body.category ?? "General",
       views: body.views ?? null,
       duration: body.duration ?? null,
       publishedAt: body.publishedAt ?? null,
@@ -46,7 +45,7 @@ router.post("/videos", async (req, res) => {
 router.patch("/videos/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const body = UpdateVideoBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     const [row] = await db.update(videosTable).set({
       ...(body.title !== undefined && { title: body.title }),
       ...(body.url !== undefined && { url: body.url }),

@@ -1,7 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, desc } from "drizzle-orm";
 import { db, achievementsTable } from "@workspace/db";
-import { CreateAchievementBody, UpdateAchievementBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
@@ -20,13 +19,13 @@ router.get("/achievements", async (req, res) => {
 
 router.post("/achievements", async (req, res) => {
   try {
-    const body = CreateAchievementBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     const [row] = await db.insert(achievementsTable).values({
       title: body.title,
-      description: body.description,
-      platform: body.platform,
+      description: body.description ?? "",
+      platform: body.platform ?? "youtube",
       image: body.image ?? null,
-      achievedDate: body.achievedDate,
+      achievedDate: body.achievedDate ?? new Date().toISOString().slice(0, 10),
       story: body.story ?? null,
       milestoneValue: body.milestoneValue ?? null,
     }).returning();
@@ -52,7 +51,7 @@ router.get("/achievements/:id", async (req, res) => {
 router.patch("/achievements/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const body = UpdateAchievementBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     const [row] = await db.update(achievementsTable).set({
       ...(body.title !== undefined && { title: body.title }),
       ...(body.description !== undefined && { description: body.description }),

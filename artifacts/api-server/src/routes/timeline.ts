@@ -1,7 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, desc } from "drizzle-orm";
 import { db, timelineEventsTable } from "@workspace/db";
-import { CreateTimelineEventBody, UpdateTimelineEventBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
@@ -21,15 +20,15 @@ router.get("/timeline", async (req, res) => {
 
 router.post("/timeline", async (req, res) => {
   try {
-    const body = CreateTimelineEventBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     const [row] = await db.insert(timelineEventsTable).values({
       date: body.date,
       title: body.title,
-      description: body.description,
-      photos: (body.photos as string[] | undefined) ?? [],
-      videos: (body.videos as string[] | undefined) ?? [],
+      description: body.description ?? "",
+      photos: body.photos ?? [],
+      videos: body.videos ?? [],
       location: body.location ?? null,
-      category: body.category,
+      category: body.category ?? "General",
     }).returning();
     res.status(201).json(serialize(row));
   } catch (e) {
@@ -53,13 +52,13 @@ router.get("/timeline/:id", async (req, res) => {
 router.patch("/timeline/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const body = UpdateTimelineEventBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     const [row] = await db.update(timelineEventsTable).set({
       ...(body.date !== undefined && { date: body.date }),
       ...(body.title !== undefined && { title: body.title }),
       ...(body.description !== undefined && { description: body.description }),
-      ...(body.photos !== undefined && { photos: body.photos as string[] }),
-      ...(body.videos !== undefined && { videos: body.videos as string[] }),
+      ...(body.photos !== undefined && { photos: body.photos }),
+      ...(body.videos !== undefined && { videos: body.videos }),
       ...(body.location !== undefined && { location: body.location }),
       ...(body.category !== undefined && { category: body.category }),
     }).where(eq(timelineEventsTable.id, id)).returning();
