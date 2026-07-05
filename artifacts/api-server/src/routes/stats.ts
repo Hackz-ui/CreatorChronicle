@@ -1,7 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, creatorStatsTable, visitorCountTable } from "@workspace/db";
-import { UpdateStatsBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
@@ -32,33 +31,33 @@ router.get("/stats", async (req, res) => {
 
 router.put("/stats", async (req, res) => {
   try {
-    const body = UpdateStatsBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     let [existing] = await db.select().from(creatorStatsTable);
     if (!existing) {
       [existing] = await db.insert(creatorStatsTable).values({}).returning();
     }
     const [row] = await db.update(creatorStatsTable).set({
-      ...(body.youtubeSubscribers !== undefined && { youtubeSubscribers: body.youtubeSubscribers }),
-      ...(body.youtubeViews !== undefined && { youtubeViews: body.youtubeViews }),
-      ...(body.tiktokFollowers !== undefined && { tiktokFollowers: body.tiktokFollowers }),
-      ...(body.instagramFollowers !== undefined && { instagramFollowers: body.instagramFollowers }),
-      ...(body.twitchFollowers !== undefined && { twitchFollowers: body.twitchFollowers }),
-      ...(body.kickFollowers !== undefined && { kickFollowers: body.kickFollowers }),
-      ...(body.totalVideos !== undefined && { totalVideos: body.totalVideos }),
-      ...(body.totalStreams !== undefined && { totalStreams: body.totalStreams }),
-      ...(body.totalLikes !== undefined && { totalLikes: body.totalLikes }),
-      ...(body.countriesReached !== undefined && { countriesReached: body.countriesReached }),
-      ...(body.watchTimeHours !== undefined && { watchTimeHours: body.watchTimeHours }),
+      ...(body.youtubeSubscribers !== undefined && { youtubeSubscribers: Number(body.youtubeSubscribers) }),
+      ...(body.youtubeViews !== undefined && { youtubeViews: Number(body.youtubeViews) }),
+      ...(body.tiktokFollowers !== undefined && { tiktokFollowers: Number(body.tiktokFollowers) }),
+      ...(body.instagramFollowers !== undefined && { instagramFollowers: Number(body.instagramFollowers) }),
+      ...(body.twitchFollowers !== undefined && { twitchFollowers: Number(body.twitchFollowers) }),
+      ...(body.kickFollowers !== undefined && { kickFollowers: Number(body.kickFollowers) }),
+      ...(body.totalVideos !== undefined && { totalVideos: Number(body.totalVideos) }),
+      ...(body.totalStreams !== undefined && { totalStreams: Number(body.totalStreams) }),
+      ...(body.totalLikes !== undefined && { totalLikes: Number(body.totalLikes) }),
+      ...(body.countriesReached !== undefined && { countriesReached: Number(body.countriesReached) }),
+      ...(body.watchTimeHours !== undefined && { watchTimeHours: Number(body.watchTimeHours) }),
       ...(body.currentGoalTitle !== undefined && { currentGoalTitle: body.currentGoalTitle }),
-      ...(body.currentGoalTarget !== undefined && { currentGoalTarget: body.currentGoalTarget }),
-      ...(body.currentGoalCurrent !== undefined && { currentGoalCurrent: body.currentGoalCurrent }),
+      ...(body.currentGoalTarget !== undefined && { currentGoalTarget: Number(body.currentGoalTarget) }),
+      ...(body.currentGoalCurrent !== undefined && { currentGoalCurrent: Number(body.currentGoalCurrent) }),
       ...(body.currentGoalMessage !== undefined && { currentGoalMessage: body.currentGoalMessage }),
       updatedAt: new Date(),
     }).where(eq(creatorStatsTable.id, existing.id)).returning();
     res.json(serialize(row));
   } catch (e) {
     req.log.error(e);
-    res.status(400).json({ error: "Bad request" });
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 

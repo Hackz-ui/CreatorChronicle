@@ -1,7 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, desc } from "drizzle-orm";
 import { db, streamStatusTable, streamScheduleTable } from "@workspace/db";
-import { UpdateStreamStatusBody, CreateStreamScheduleEntryBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
@@ -20,24 +19,24 @@ router.get("/stream/status", async (req, res) => {
 
 router.put("/stream/status", async (req, res) => {
   try {
-    const body = UpdateStreamStatusBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     let [existing] = await db.select().from(streamStatusTable);
     if (!existing) {
       [existing] = await db.insert(streamStatusTable).values({ isLive: false }).returning();
     }
     const [row] = await db.update(streamStatusTable).set({
-      isLive: body.isLive,
+      ...(body.isLive !== undefined && { isLive: Boolean(body.isLive) }),
       ...(body.platform !== undefined && { platform: body.platform }),
       ...(body.title !== undefined && { title: body.title }),
       ...(body.game !== undefined && { game: body.game }),
-      ...(body.viewerCount !== undefined && { viewerCount: body.viewerCount }),
+      ...(body.viewerCount !== undefined && { viewerCount: Number(body.viewerCount) }),
       ...(body.streamUrl !== undefined && { streamUrl: body.streamUrl }),
       updatedAt: new Date(),
     }).where(eq(streamStatusTable.id, existing.id)).returning();
     res.json(serialize(row));
   } catch (e) {
     req.log.error(e);
-    res.status(400).json({ error: "Bad request" });
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 
@@ -53,11 +52,11 @@ router.get("/stream/schedule", async (req, res) => {
 
 router.post("/stream/schedule", async (req, res) => {
   try {
-    const body = CreateStreamScheduleEntryBody.parse(req.body);
+    const body = req.body as Record<string, any>;
     const [row] = await db.insert(streamScheduleTable).values({
       title: body.title,
       scheduledAt: body.scheduledAt,
-      platform: body.platform,
+      platform: body.platform ?? "Twitch",
       game: body.game ?? null,
       description: body.description ?? null,
     }).returning();
